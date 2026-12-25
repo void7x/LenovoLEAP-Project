@@ -1,0 +1,53 @@
+{% extends 'security/base.html' %}
+{% load static %}
+{% block title %}Security dashboard | AuthSec{% endblock %}
+{% block content %}
+<section class="content-heading admin-title-row">
+  <div><div class="eyebrow"><span class="status-dot status-red"></span> ADMINISTRATOR CONSOLE</div><h1>Security dashboard</h1><p>Recent authentication activity and access-control events.</p></div>
+  <div class="live-indicator"><span class="pulse-dot"></span> LIVE MONITORING <small>refreshes every 8 seconds</small></div>
+</section>
+<div class="stat-grid">
+  <div class="stat-card"><span class="stat-label">Failed login events</span><strong>{{ failed_total }}</strong><small>Recorded in the event log</small></div>
+  <div class="stat-card"><span class="stat-label">Blocked events</span><strong>{{ blocked_total }}</strong><small>Blocked by security controls</small></div>
+  <div class="stat-card"><span class="stat-label">Currently locked usernames</span><strong>{{ blocked_users|length }}</strong><small>Five-minute lockout window</small></div>
+  <div class="stat-card"><span class="stat-label">Blocked IP addresses</span><strong>{{ blocked_ips|length }}</strong><small>Active administrator blocks</small></div>
+</div>
+<div class="dashboard-grid">
+  <section class="panel chart-panel">
+    <div class="panel-heading"><div><h2>Failed logins</h2><p>Daily events over the last seven days</p></div><span class="panel-tag">7 DAYS</span></div>
+    <canvas id="failed-chart" width="760" height="240" aria-label="Failed login graph"></canvas>
+    {{ failed_counts|json_script:'failed-counts-data' }}
+  </section>
+  <section class="panel alerts-panel">
+    <div class="panel-heading"><div><h2>Security alerts</h2><p>Recent alert events and email status</p></div><span class="panel-tag">ALERTS</span></div>
+    <div id="alert-list" class="alert-list">
+      {% for alert in alerts %}
+        <article class="event-item severity-{{ alert.severity }}"><div class="event-top"><b>{{ alert.get_kind_display }}</b><time>{{ alert.created_at|date:'d M H:i' }}</time></div><p>{{ alert.message }}</p><small>Email: {{ alert.get_email_status_display }}</small></article>
+      {% empty %}<div class="empty-cell">No security alerts recorded.</div>{% endfor %}
+    </div>
+  </section>
+</div>
+<section class="panel table-panel">
+  <div class="panel-heading"><div><h2>Live login activity</h2><p>Latest successful, failed and blocked authentication events</p></div><span class="panel-tag">LIVE EVENTS</span></div>
+  <div class="table-wrap"><table><thead><tr><th>Time</th><th>Username</th><th>IP</th><th>Location</th><th>Result</th><th>Risk</th><th>Action</th></tr></thead>
+    <tbody id="event-table-body">
+      {% for event in events %}
+        <tr><td>{{ event.timestamp|date:'d M H:i:s' }}</td><td>{{ event.username }}</td><td class="mono">{{ event.ip_address|default:'Unavailable' }}</td><td>{{ event.location|default:'Unavailable' }}</td><td>{% if event.is_blocked %}<span class="result-pill result-blocked">Blocked</span>{% elif event.is_successful %}<span class="result-pill result-ok">Success</span>{% elif event.blocked_reason == "Awaiting OTP verification" %}<span class="result-pill result-failed">Pending OTP</span>{% else %}<span class="result-pill result-failed">Failed</span>{% endif %}</td><td><span class="risk-pill risk-{{ event.risk_level }}">{{ event.risk_level|title }} · {{ event.risk_score }}</span></td><td>{% if event.ip_address %}<form method="post" action="{% url 'security:block_ip' %}" class="inline-form">{% csrf_token %}<input type="hidden" name="ip_address" value="{{ event.ip_address }}"><input type="hidden" name="reason" value="Blocked from security dashboard"><button class="mini-button" type="submit">Block IP</button></form>{% else %}-{% endif %}</td></tr>
+      {% empty %}<tr><td colspan="7" class="empty-cell">No login events have been recorded.</td></tr>{% endfor %}
+    </tbody>
+  </table></div>
+</section>
+<div class="dashboard-grid lower-grid">
+  <section class="panel"><div class="panel-heading"><div><h2>Locked usernames</h2><p>Accounts or usernames in the five-minute lockout period</p></div></div>
+    <div class="compact-list">{% for item in blocked_users %}<div class="compact-row"><span><b>{{ item.normalized_username }}</b><small>Failed attempts: {{ item.failure_count }}</small></span><span class="risk-pill risk-high">Locked</span></div>{% empty %}<p class="empty-cell">No active lockouts.</p>{% endfor %}</div>
+  </section>
+  <section class="panel"><div class="panel-heading"><div><h2>Blocked IP addresses</h2><p>Active network blocks</p></div></div>
+    <div class="compact-list">{% for item in blocked_ips %}<div class="compact-row"><span><b class="mono">{{ item.ip_address }}</b><small>{{ item.reason|default:'No reason supplied' }}</small></span><span class="muted small">{{ item.created_at|date:'d M H:i' }}</span></div>{% empty %}<p class="empty-cell">No IP addresses are blocked.</p>{% endfor %}</div>
+  </section>
+</div>
+<div class="info-strip"><span class="shield">&#9670;</span><p>The dashboard refreshes by polling recent records. SMTP status is recorded per alert. A failed or unconfigured email is not treated as delivered.</p></div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'security/js/dashboard.js' %}" defer></script>
+<script id="live-config" type="application/json">{"url":"{% url 'security:admin_live_data' %}"}</script>
+{% endblock %}

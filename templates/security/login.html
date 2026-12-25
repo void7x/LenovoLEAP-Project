@@ -1,0 +1,40 @@
+{% extends 'security/base.html' %}
+{% load static %}
+{% block title %}Secure sign in | AuthSec{% endblock %}
+{% block content %}
+<section class="auth-layout">
+  <div class="intro-panel">
+    <div class="eyebrow"><span class="status-dot"></span> ACCESS CONTROL</div>
+    <h1>Security starts<br>at <span>sign in.</span></h1>
+    <p>A login system with account protection, device awareness and risk-based verification.</p>
+    <div class="feature-lines">
+      <div><span class="line-icon">01</span><span><strong>Validate</strong><small>Credentials and CAPTCHA checks</small></span></div>
+      <div><span class="line-icon">02</span><span><strong>Assess</strong><small>Device, location and login time</small></span></div>
+      <div><span class="line-icon">03</span><span><strong>Protect</strong><small>OTP verification and lockout controls</small></span></div>
+    </div>
+  </div>
+  <div class="auth-card">
+    <div class="card-topline">ACCOUNT AUTHENTICATION <span>01 / 01</span></div>
+    <div class="card-heading"><div class="lock-symbol">&#9679;</div><h2>Welcome back</h2><p>Enter your account credentials to continue.</p></div>
+    {% if expired %}<div class="alert alert-warning">Your session ended after 2 minutes without activity. Sign in again.</div>{% endif %}
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" action="{% url 'security:login' %}" class="form-stack" autocomplete="on">
+      {% csrf_token %}
+      <label for="username">Username</label>
+      <input id="username" name="username" type="text" value="{{ username }}" placeholder="Enter username" autocomplete="username" required maxlength="150" autofocus>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" placeholder="Enter password" autocomplete="current-password" required>
+      {% if captcha_required %}
+        <div class="captcha-box"><div><span class="eyebrow">ADDITIONAL CHECK</span><strong>CAPTCHA verification</strong></div><label for="captcha_answer">Solve: {{ captcha_question }} = ?</label><input id="captcha_answer" name="captcha_answer" type="number" inputmode="numeric" placeholder="Your answer" required></div>
+      {% endif %}
+      {% if locked_remaining > 0 %}
+        <div class="lockout-box"><strong>Account temporarily locked</strong><span>Try again in <b id="lockout-timer" data-seconds="{{ locked_remaining }}">{{ locked_remaining }}</b> seconds.</span></div>
+      {% else %}
+        <button class="primary-button" type="submit">Authenticate <span>&rarr;</span></button>
+      {% endif %}
+    </form>
+    <div class="security-note"><span class="shield">&#9670;</span><span>Login activity is recorded for security monitoring.</span></div>
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}<script src="{% static 'security/js/login.js' %}" defer></script>{% endblock %}

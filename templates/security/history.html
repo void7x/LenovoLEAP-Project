@@ -1,0 +1,21 @@
+{% extends 'security/base.html' %}
+{% block title %}Login history | AuthSec{% endblock %}
+{% block content %}
+<section class="content-heading">
+  <div><div class="eyebrow"><span class="status-dot"></span> ACCOUNT SECURITY</div><h1>Login history</h1><p>Review successful sign-ins recorded for your account.</p></div>
+  <div class="identity-chip"><span class="avatar">{{ request.user.username|first|upper }}</span><span><b>{{ request.user.username }}</b><small>Authenticated account</small></span></div>
+</section>
+<div class="panel">
+  <div class="panel-heading"><div><h2>Recent activity</h2><p>Only your own successful login records are shown.</p></div><span class="count-pill">{{ events|length }} records</span></div>
+  <div class="table-wrap">
+    <table><thead><tr><th>Date &amp; time</th><th>IP address</th><th>Device</th><th>Location</th><th>Risk</th></tr></thead>
+      <tbody>
+      {% for event in events %}
+        <tr><td>{{ event.timestamp|date:'d M Y, H:i:s' }}</td><td class="mono">{{ event.ip_address|default:'Unavailable' }}</td><td>{{ event.device_label|default:'Unknown device' }}</td><td>{{ event.location|default:'Unavailable' }}</td><td><span class="risk-pill risk-{{ event.risk_level }}">{{ event.risk_level|title }} · {{ event.risk_score }}/100</span></td></tr>
+      {% empty %}<tr><td colspan="5" class="empty-cell">No successful login history is available yet.</td></tr>{% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+<div class="info-strip"><span class="shield">&#9670;</span><p>Location is approximate when IP geolocation is enabled. Private and local network addresses may show as unavailable.</p></div>
+{% endblock %}

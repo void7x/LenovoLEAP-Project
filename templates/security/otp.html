@@ -1,0 +1,19 @@
+{% extends 'security/base.html' %}
+{% block title %}Email verification | AuthSec{% endblock %}
+{% block content %}
+<section class="center-layout">
+  <div class="auth-card otp-card">
+    <div class="card-topline">RISK-BASED VERIFICATION <span>02 / 02</span></div>
+    <div class="card-heading"><div class="lock-symbol">&#10003;</div><h2>Verify this login</h2><p>This login was classified as high risk. Enter the one-time code sent to your registered email address.</p></div>
+    {% if error %}<div class="alert alert-danger" role="alert">{{ error }}</div>{% endif %}
+    <form method="post" class="form-stack">
+      {% csrf_token %}
+      <label for="otp">Six-digit verification code</label>
+      <input id="otp" name="otp" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code" placeholder="000000" required autofocus>
+      <p class="muted small">The code expires at {{ expires_at|date:'H:i:s' }} server time. It can only be used once.</p>
+      <button class="primary-button" type="submit">Verify and continue <span>&rarr;</span></button>
+    </form>
+    <div class="security-note"><span class="shield">&#9670;</span><span>Your session will start only after successful verification.</span></div>
+  </div>
+</section>
+{% endblock %}
